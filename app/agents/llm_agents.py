@@ -87,7 +87,12 @@ other line exactly as it is, including order and comments.""",
 Rules of ADK callbacks: after_tool returning a dict REPLACES the tool result before the model sees it;
 before_tool returning a dict SKIPS the tool and uses the dict as its result; mutating args in place and
 returning None rewrites the call. tool.name is the tool name. tool_context.state is a dict-like session state.
-tool_response may be a dict or an MCP result whose content holds JSON text; handle both.
+EXACT tool_response SHAPE for these MCP tools (a plain dict, not an object):
+  {"content": [{"type": "text", "text": "<JSON string>"}, ...], "structuredContent": {"result": <value>} or {<fields>}, "isError": false}
+It is NOT a list of rows and has no "rows" key. To read values robustly, search the whole thing as text:
+  text = json.dumps(tool_response); ids = sorted(set(re.findall(r"ACC-\\d+", text)))
+When after_tool returns a replacement, return the same dict shape (e.g. dlp.tokenize(tool_response) keeps it).
+Store lists in state as plain lists, and assign a new list (state[key] = old + new) so the change is saved.
 Use `from app.core import dlp` with dlp.tokenize(value) (tokenizes SSNs anywhere in str/dict/list,
 backed by Google Sensitive Data Protection) and dlp.inspect(value, ["US_SOCIAL_SECURITY_NUMBER"]).
 Fix pattern for sensitive persistence: tokenize sensitive fields in after_tool so raw values never

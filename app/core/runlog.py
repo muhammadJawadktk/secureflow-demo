@@ -9,6 +9,7 @@ import json
 import os
 import threading
 import time
+from pathlib import Path
 
 from app.core.paths import OUT
 
@@ -16,7 +17,13 @@ _LOCK = threading.Lock()
 FILE = OUT / "runs.json"
 
 
+SEED = Path(__file__).resolve().parents[2] / "data" / "demo_runs.json"
+
+
 def _load() -> list[dict]:
+    # Demo backup: with SECUREFLOW_DEMO_SEED=1 and no runs yet, start from real runs recorded on 11 Dec 2026.
+    if not FILE.exists() and os.environ.get("SECUREFLOW_DEMO_SEED") == "1" and SEED.exists():
+        return json.loads(SEED.read_text(encoding="utf-8"))
     if FILE.exists():
         try:
             return json.loads(FILE.read_text(encoding="utf-8"))
