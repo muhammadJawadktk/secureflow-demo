@@ -102,11 +102,13 @@ SecureFlow parts added on top:
 
 | Folder | Owner | Purpose |
 |---|---|---|
-| app/agents | A | ADK pipeline agents |
-| ingest | C | CSV / SARIF / JSON to Finding |
-| validator | C | Tests, DLP, attack replay gates |
-| pr | C | Draft PR via GitHub API |
-| mcp_lab | B | Mock MCP servers, victim agent, attack replays |
-| sample_repo | C | Seeded vulnerable code |
-| dashboard | D | Metrics UI |
+| app/agents | A (Jawad) | ADK pipeline agents |
+| ingest | C (Asia) | CSV / SARIF / JSON to Finding |
+| validator | C (Asia) | Tests, DLP, attack replay gates |
+| pr | C (Asia) | Draft PR via GitHub API |
+| mcp_lab | B (Muhadissa) | Mock MCP servers, victim agent, attack replays |
+| sample_repo | C (Asia) | Seeded vulnerable code |
+| dashboard | D (Sobia) | Metrics UI |
 | data | all | ps09 dataset |
+
+Scaffold credit: generated with Google agents-cli (Apache 2.0). sample_repo/pygoat is OWASP PyGoat (MIT).
