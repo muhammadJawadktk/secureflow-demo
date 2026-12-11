@@ -9,14 +9,14 @@ Output:
   data/vulnerability_scans.csv   one row per finding, PS-09 style columns
 
 Usage:
-  python -I ingest/build_dataset.py <project_root>
+  python -m app.core.build_dataset
 """
 import csv
 import json
 import sys
 from pathlib import Path
 
-ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")
+ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2]
 RAW = ROOT / "data" / "raw"
 SCAN_DATE = "2026-12-11"
 TARGET = "sample_repo/pygoat"

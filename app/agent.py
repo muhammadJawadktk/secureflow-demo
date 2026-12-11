@@ -1,78 +1,37 @@
 # ruff: noqa
-# Copyright 2026 Google LLC
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     https://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
+"""SecureFlow root agent.
 
-import datetime
-from zoneinfo import ZoneInfo
+SequentialAgent:
+  ingest -> scan (red team / confirm) -> triage (Gemini)
+  -> LoopAgent[fixer (Gemini) -> critic (Gemini, advisory) -> validator (deterministic gates)]
+  -> draft PR
 
-from google.adk.agents import Agent
+Send a message containing a finding id, e.g. "fix SF-0018" or "fix SF-AGENT-001".
+"""
+from google.adk.agents import LoopAgent, SequentialAgent
 from google.adk.apps import App
-from google.adk.models import Gemini
-from google.genai import types
 
+from app.agents.llm_agents import critic_agent, fixer_agent, triage_agent
+from app.agents.steps import IngestAgent, PRAgent, ScanAgent, ValidatorAgent
+from app.core.paths import MAX_FIX_ATTEMPTS
 
-MODEL = "gemini-4-hydrogen"
+fix_loop = LoopAgent(
+    name="fix_validate_loop",
+    sub_agents=[fixer_agent, critic_agent, ValidatorAgent(name="validator_agent")],
+    max_iterations=MAX_FIX_ATTEMPTS,
+)
 
-
-def get_weather(query: str) -> str:
-    """Simulates a web search. Use it get information on weather.
-
-    Args:
-        query: A string containing the location to get weather information for.
-
-    Returns:
-        A string with the simulated weather information for the queried location.
-    """
-    if "sf" in query.lower() or "san francisco" in query.lower():
-        return "It's 60 degrees and foggy."
-    return "It's 90 degrees and sunny."
-
-
-def get_current_time(query: str) -> str:
-    """Simulates getting the current time for a city.
-
-    Args:
-        city: The name of the city to get the current time for.
-
-    Returns:
-        A string with the current time information.
-    """
-    if "sf" in query.lower() or "san francisco" in query.lower():
-        tz_identifier = "America/Los_Angeles"
-    else:
-        return f"Sorry, I don't have timezone information for query: {query}."
-
-    tz = ZoneInfo(tz_identifier)
-    now = datetime.datetime.now(tz)
-    return f"The current time for query {query} is {now.strftime('%Y-%m-%d %H:%M:%S %Z%z')}"
-
-
-root_agent = Agent(
-    # Keep in sync with create_params.root_agent_name in agents-cli-manifest.yaml:
-    # telemetry reports this name as gen_ai.agent.name, and agents-cli reports the
-    # manifest's value. Renaming the agent only here makes the two disagree, and
-    # anything selecting traces by name stops finding this agent's.
+root_agent = SequentialAgent(
+    # Keep in sync with create_params.root_agent_name in agents-cli-manifest.yaml.
     name="secureflow",
-    model=Gemini(
-        model=MODEL,
-        retry_options=types.HttpRetryOptions(attempts=3),
-    ),
-    instruction="You are a helpful AI assistant designed to provide accurate and useful information.",
-    tools=[get_weather, get_current_time],
+    description="Agentic auto-remediation for classic and multi-turn MCP vulnerabilities.",
+    sub_agents=[
+        IngestAgent(name="ingest_agent"),
+        ScanAgent(name="scan_agent"),
+        triage_agent,
+        fix_loop,
+        PRAgent(name="pr_agent"),
+    ],
 )
 
-app = App(
-    root_agent=root_agent,
-    name="app",
-)
+app = App(root_agent=root_agent, name="app")

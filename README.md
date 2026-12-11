@@ -95,7 +95,50 @@ See the [A2A Inspector docs](https://github.com/a2aproject/a2a-inspector) for de
 
 ---
 
-## SecureFlow layout
+## SecureFlow
+
+Agentic auto-remediation (S&P Global PS-09) for classic scanner findings AND multi-turn MCP agent leaks.
+
+```
+ingest -> scan / red team -> triage (Gemini)
+  -> LoopAgent[ fixer (Gemini) -> critic (Gemini, advisory) -> validator (deterministic gates) ]  max 3
+  -> draft PR
+```
+
+### Run it
+```bash
+cp .env.example .env        # set GEMINI_API_KEY, or GOOGLE_CLOUD_PROJECT for Vertex AI
+agents-cli install          # or: uv sync
+uv run python -m app.run --redteam            # replay both MCP attacks, write out/redteam.sarif
+uv run python -m app.run SF-0018 SF-AGENT-001 # fix specific findings
+uv run python -m app.run --demo               # the 6 demo findings
+uv run uvicorn app.fast_api_app:app --port 8000   # dashboard: http://localhost:8000/dashboard
+uv run pytest tests/unit                      # offline end-to-end test (no API key needed)
+```
+
+### What is where
+| Path | Owner | Purpose |
+|---|---|---|
+| app/agent.py | Jawad | Root SequentialAgent + LoopAgent |
+| app/agents/llm_agents.py | Jawad | Triage, fixer, critic (Gemini) |
+| app/agents/steps.py | Jawad, Asia | Ingest, scan, validator, PR agents |
+| app/core/findings.py | Asia | CSV / ps09 CSV / SARIF / attacks -> Finding |
+| app/core/checks.py | Asia | Gates: critic rules, py_compile, Bandit re-scan, pip-audit, callback probe, replay |
+| app/core/pr.py | Asia | Draft PR on GitHub, or local bundle in out/prs |
+| app/core/dlp.py | Muhadissa | Google Sensitive Data Protection inspect + tokenize (regex fallback) |
+| app/core/replay.py | Muhadissa | Multi-turn attack replay with deterministic leak oracles |
+| mcp_lab/ | Muhadissa | 4 MCP servers, vulnerable victim agent, 2 attack scripts |
+| app/static/dashboard.html, app/dashboard_api.py | Sobia | Live dashboard and API |
+| data/ | all | Real dataset (see data/README.md) |
+
+### Validation gates (no LLM decides pass or fail)
+- code: critic rules (only the affected file, no `# nosec`, no big deletions), py_compile, Bandit re-scan, lab tests if present
+- dependency: critic rules, pip-audit re-check of the bumped requirement
+- agent: critic rules, py_compile, callback unit probe, full multi-turn attack replay (+ DLP at the reporting boundary)
+
+Note: ADK 2.x marks SequentialAgent and LoopAgent deprecated in favour of Workflow; they still work in 2.16.
+
+## Original layout notes
 
 Base scaffold generated with Google agents-cli (adk_python, Cloud Run, GitHub Actions).
 SecureFlow parts added on top:

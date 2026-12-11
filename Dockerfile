@@ -24,6 +24,9 @@ RUN useradd --create-home --uid 10001 appuser
 COPY ./pyproject.toml ./README.md ./uv.lock* ./
 
 COPY ./app ./app
+COPY ./mcp_lab ./mcp_lab
+COPY ./sample_repo ./sample_repo
+COPY ./data ./data
 
 RUN uv sync --frozen
 
@@ -32,6 +35,7 @@ ENV PATH="/code/.venv/bin:$PATH"
 ARG AGENT_VERSION=0.0.0
 ENV AGENT_VERSION=${AGENT_VERSION}
 
+ENV PYTHONPATH=/code SECUREFLOW_OUT=/tmp/secureflow
 USER appuser
 
 EXPOSE 8080

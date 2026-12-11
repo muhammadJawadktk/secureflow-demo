@@ -11,7 +11,7 @@ sample_repo/pygoat. Nothing here is synthetic.
 | raw/pipaudit.json | 299 dependency advisories (289 with CVE ids) in 15 packages | pip-audit on pygoat/requirements.txt |
 | raw/cisa_kev.csv | CISA Known Exploited Vulnerabilities catalog (2026-12-10) | github.com/cisagov/kev-data |
 
-Rebuild: `python -I ingest/build_dataset.py .`
+Rebuild: `python -m app.core.build_dataset`
 
 Notes
 - Dependency rows have severity "Unrated": pip-audit reports no CVSS. The triage agent

@@ -29,7 +29,8 @@ load_dotenv()
 allow_origins = (
     os.getenv("ALLOW_ORIGINS", "").split(",") if os.getenv("ALLOW_ORIGINS") else None
 )
-otel_to_cloud = True
+# Cloud telemetry on Cloud Run (K_SERVICE is set there) or when OTEL_TO_CLOUD=true; off for local runs without GCP credentials.
+otel_to_cloud = bool(os.getenv("K_SERVICE")) or os.getenv("OTEL_TO_CLOUD") == "true"
 # Cloud Run marks about one request every 10 s per instance as sampled
 # (https://cloud.google.com/run/docs/trace), and a load balancer or caller can do
 # the same on GKE. The default sampler follows that flag and drops every span of
@@ -71,6 +72,9 @@ app: FastAPI = get_fast_api_app(
     otel_to_cloud=otel_to_cloud,
     lifespan=lifespan,
 )
+from app.dashboard_api import router as dashboard_router  # noqa: E402
+
+app.include_router(dashboard_router)
 app.title = "secureflow"
 app.description = "API for interacting with the Agent secureflow"
 
