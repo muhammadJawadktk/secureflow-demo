@@ -7,4 +7,6 @@ DATA = ROOT / "data"
 LAB = ROOT / "mcp_lab"
 OUT = Path(os.environ.get("SECUREFLOW_OUT", ROOT / "out"))
 MODEL = os.environ.get("SECUREFLOW_MODEL", "gemini-4-hydrogen")
+# The victim agent can use a different model so its traffic has its own quota.
+VICTIM_MODEL = os.environ.get("SECUREFLOW_VICTIM_MODEL", MODEL)
 MAX_FIX_ATTEMPTS = int(os.environ.get("SECUREFLOW_MAX_ATTEMPTS", "3"))

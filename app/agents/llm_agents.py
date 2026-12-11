@@ -16,7 +16,7 @@ from app.core.paths import MODEL
 
 
 def _model():
-    return Gemini(model=MODEL, retry_options=types.HttpRetryOptions(attempts=3))
+    return Gemini(model=MODEL, retry_options=types.HttpRetryOptions(attempts=6, initial_delay=2, max_delay=30, exp_base=2, http_status_codes=[429, 500, 503, 504]))
 
 
 def skip_if_halted(callback_context):
