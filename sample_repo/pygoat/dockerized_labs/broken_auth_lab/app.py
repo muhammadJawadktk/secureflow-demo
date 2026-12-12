@@ -99,8 +99,8 @@ def reset_password():
     # Vulnerable: Password reset token generation
     for username, user_data in users.items():
         if user_data["email"] == email:
-            # Vulnerable: Predictable token generation
-            token = hashlib.md5(f"{email}:{datetime.now()}".encode()).hexdigest()
+            # Securely generate token using sha256 instead of md5
+            token = hashlib.sha256(f"{email}:{datetime.now()}".encode()).hexdigest()
             password_reset_tokens[token] = username
 
             # In a real application, this would send an email
@@ -144,4 +144,4 @@ def health_check():
     return "OK", 200
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)  # Vulnerable: Debug mode enabled in production 
+    app.run(host='0.0.0.0', port=5000, debug=True)  # Vulnerable: Debug mode enabled in production
