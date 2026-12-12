@@ -11,7 +11,10 @@ import asyncio
 from collections import Counter
 from pathlib import Path
 
+import time
+
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 from fastapi.responses import HTMLResponse
 
 from app.core import runlog
@@ -22,6 +25,7 @@ PAGE = Path(__file__).parent / "static" / "dashboard.html"
 _tasks: set[asyncio.Task] = set()
 # Manual baseline for comparison: GitHub's Copilot Autofix beta data, median 1.5 h per alert fixed by hand.
 MANUAL_BASELINE_MIN = 90
+DEMO = ["SF-0018", "SF-0043", "SF-0101", "SF-0363", "SF-AGENT-001", "SF-AGENT-002"]
 
 
 @router.get("/dashboard", response_class=HTMLResponse)
@@ -44,9 +48,50 @@ def findings() -> dict:
         "open_by_severity": Counter(f.severity for f in open_),
         "open_by_type": Counter(f.finding_type for f in open_),
         "manual_baseline_min": MANUAL_BASELINE_MIN,
-        "demo": ["SF-0018", "SF-0043", "SF-0101", "SF-0363", "SF-AGENT-001", "SF-AGENT-002"],
+        "demo": DEMO,
+        "demo_info": {fid: {"title": allf[fid].title, "type": allf[fid].finding_type,
+                            "severity": allf[fid].severity, "cwe": allf[fid].cwe}
+                      for fid in DEMO if fid in allf},
         "ids": sorted(allf),
     }
+
+
+class Review(BaseModel):
+    decision: str  # "approved" | "changes_requested"
+    note: str = ""
+    reviewer: str = "Security reviewer"
+
+
+@router.post("/api/review/{run_id}")
+def review(run_id: str, body: Review) -> dict:
+    """Human-in-the-loop: a person approves the draft fix or asks for changes."""
+    if body.decision not in ("approved", "changes_requested"):
+        raise HTTPException(400, "decision must be approved or changes_requested")
+    run = next((r for r in runlog.all_runs() if r["run_id"] == run_id), None)
+    if not run:
+        raise HTTPException(404, f"unknown run {run_id}")
+    if run.get("status") != "fixed":
+        raise HTTPException(400, "only a fix that passed every check can be reviewed")
+    rv = {"decision": body.decision, "note": body.note[:500], "reviewer": body.reviewer[:80], "t": time.time()}
+    runlog.update(run_id, review=rv)
+    runlog.event(run_id, "human_reviewer", f"{body.reviewer}: {body.decision.replace('_', ' ')}"
+                 + (f" ({body.note[:120]})" if body.note else ""), "good" if body.decision == "approved" else "warn")
+    return rv
+
+
+@router.post("/api/run-demo")
+async def run_demo() -> dict:
+    """Run the demo set one finding at a time (keeps Gemini rate limits happy)."""
+    from app.run import run_finding
+
+    async def seq() -> None:
+        for fid in DEMO:
+            await run_finding(fid)
+
+    t = asyncio.create_task(seq())
+    _tasks.add(t)
+    t.add_done_callback(_tasks.discard)
+    return {"started": DEMO}
 
 
 @router.post("/api/run/{finding_id}")

@@ -97,7 +97,7 @@ See the [A2A Inspector docs](https://github.com/a2aproject/a2a-inspector) for de
 
 ## SecureFlow
 
-Agentic auto-remediation (S&P Global PS-09) for classic scanner findings AND multi-turn MCP agent leaks.
+Agentic auto-remediation for classic scanner findings AND multi-turn MCP agent leaks.
 
 ```
 ingest -> scan / red team -> triage (Gemini)
@@ -122,7 +122,7 @@ uv run pytest tests/unit                      # offline end-to-end test (no API 
 | app/agent.py | Jawad | Root SequentialAgent + LoopAgent |
 | app/agents/llm_agents.py | Jawad | Triage, fixer, critic (Gemini) |
 | app/agents/steps.py | Jawad, Asia | Ingest, scan, validator, PR agents |
-| app/core/findings.py | Asia | CSV / ps09 CSV / SARIF / attacks -> Finding |
+| app/core/findings.py | Asia | CSV / other scanner CSVs (data/imports) / SARIF / attacks -> Finding |
 | app/core/checks.py | Asia | Gates: critic rules, py_compile, Bandit re-scan, pip-audit, callback probe, replay |
 | app/core/pr.py | Asia | Draft PR on GitHub, or local bundle in out/prs |
 | app/core/dlp.py | Muhadissa | Google Sensitive Data Protection inspect + tokenize (regex fallback) |
@@ -152,6 +152,6 @@ SecureFlow parts added on top:
 | mcp_lab | B (Muhadissa) | Mock MCP servers, victim agent, attack replays |
 | sample_repo | C (Asia) | Seeded vulnerable code |
 | dashboard | D (Sobia) | Metrics UI |
-| data | all | ps09 dataset |
+| data | all | real dataset (data/README.md); extra scanner CSVs go in data/imports/ |
 
 Scaffold credit: generated with Google agents-cli (Apache 2.0). sample_repo/pygoat is OWASP PyGoat (MIT).

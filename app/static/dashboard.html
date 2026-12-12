@@ -3,193 +3,355 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecureFlow dashboard</title>
+<title>SecureFlow</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* layout: summary tiles, backlog + controls, runs list beside the selected run's detail */
-:root{--bg:#f3f5f8;--surface:#fff;--ink:#14213d;--muted:#566078;--line:#dbe0e9;--accent:#1d4ed8;--bad:#c62828;--warn:#9a5b00;--good:#17794a;--sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0e1320;--surface:#161d2e;--ink:#e6eaf3;--muted:#98a3ba;--line:#283248;--accent:#7ca4ff;--bad:#ff8077;--warn:#e6b84d;--good:#5ad48e;color-scheme:dark}}
+/* clean security pro: white and light grey, dark navy text, green = safe, red = leak, amber = in progress */
+:root{--bg:#F5F7FA;--panel:#FFFFFF;--panel2:#F1F4F8;--line:#E2E7EE;--ink:#0F1E33;--soft:#46546A;--dim:#7B8698;--amber:#17365C;--amberSoft:rgba(23,54,92,.07);--warn:#A86412;--warnSoft:rgba(194,120,20,.12);--good:#12805C;--goodSoft:rgba(18,128,92,.10);--bad:#C2372C;--badSoft:rgba(194,55,44,.09);--sans:"Inter",-apple-system,"Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans)}
-h1,h2{margin:0;text-wrap:balance}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans)}
+h1,h2,h3{margin:0;text-wrap:balance}
 button,select{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
-header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
-header h1{font-size:24px;font-weight:600}
-header p{margin:2px 0 0;color:var(--muted)}
-.live{font:12px var(--mono);color:var(--muted)}
-.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
-.tile,.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px}
-.tile{padding:12px 14px}
-.tile .k{font-size:12px;color:var(--muted)}
-.tile .v{font:500 24px var(--mono);font-variant-numeric:tabular-nums}
-.tile .s{font-size:12px;color:var(--muted)}
-.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
-.panel h2{font-size:13px;font-weight:600;padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
-.panel h2 span{font:400 12px var(--mono);color:var(--muted)}
-.pb{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
-.bars{display:flex;flex-direction:column;gap:6px}
-.bar{display:grid;grid-template-columns:80px minmax(0,1fr) 48px;gap:8px;align-items:center;font-size:12.5px}
-.bar .tr{height:10px;background:var(--bg);border-radius:4px;overflow:hidden}
-.bar .fl{height:100%;background:var(--accent);border-radius:4px}
-.bar b{font:500 12px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
-.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.ctrl select{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;max-width:100%}
-.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;font-weight:500;cursor:pointer}
-@media (prefers-color-scheme:dark){.btn{color:#0e1320}}
-.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.btn:disabled{opacity:.5;cursor:default}
-.hint{font-size:12.5px;color:var(--muted)}
-.main{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px}
-.runs{display:flex;flex-direction:column;gap:8px;max-height:760px;overflow:auto;padding:12px}
-.run{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
-.run[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.run .top{display:flex;justify-content:space-between;gap:6px;font:12px var(--mono);color:var(--muted)}
-.run .t{font-weight:500;font-size:13px}
-.pill{font:500 11px var(--mono);padding:2px 8px;border-radius:99px;white-space:nowrap;border:1px solid var(--line)}
-.pill.fixed,.pill.ok{color:var(--good);background:color-mix(in srgb,var(--good) 14%,transparent);border-color:transparent}
-.pill.failed,.pill.bad,.pill.High,.pill.Critical{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent);border-color:transparent}
-.pill.running,.pill.Medium{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent);border-color:transparent}
-.detail{display:flex;flex-direction:column;gap:16px;min-width:0}
-.empty{color:var(--muted);font-size:13px;padding:14px}
-.log{font:12.5px/1.45 var(--mono);display:grid;grid-template-columns:56px 130px minmax(0,1fr);gap:8px}
-.log time{color:var(--muted)}
-.log .ag{color:var(--accent)}
-.log.warn .tx{color:var(--warn)}
-.log.good .tx{color:var(--good)}
-.scroll{max-height:320px;overflow:auto}
-.att{border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.att .ah{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 12px;background:var(--bg);font-weight:500;flex-wrap:wrap}
-.gates{list-style:none;margin:0;padding:8px 12px;display:flex;flex-direction:column;gap:3px;font-size:13px}
-.gates li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px}
-.y{color:var(--good)}.n{color:var(--bad)}
-.crit{padding:6px 12px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line)}
-details{border-top:1px solid var(--line)}
-summary{padding:6px 12px;cursor:pointer;font-size:12.5px;color:var(--muted)}
-.diff{margin:0;font:12px/1.5 var(--mono);overflow-x:auto;padding:6px 0;max-height:360px}
-.diff div{padding:0 12px;white-space:pre;min-width:max-content}
-.diff .a{background:color-mix(in srgb,var(--good) 14%,transparent)}
-.diff .d{background:color-mix(in srgb,var(--bad) 13%,transparent)}
-.diff .h{color:var(--muted)}
-.turn{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;font-size:13px}
-.turn .tn{font:500 12px var(--mono);color:var(--muted)}
-.turn .tools{font:12px var(--mono);color:var(--muted)}
-.turn p{margin:2px 0}
-.chk{font-size:13px}
-.pr .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.pr a{color:var(--accent)}
-.mono{font:12px var(--mono);color:var(--muted);word-break:break-all}
-@media (max-width:960px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.row,.main{grid-template-columns:1fr}}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 20px 64px;display:flex;flex-direction:column;gap:24px}
+.mono{font-family:var(--mono)}
+.pill{display:inline-flex;align-items:center;gap:6px;font:600 11.5px var(--mono);letter-spacing:.3px;padding:3px 10px;border-radius:99px;background:var(--panel2);color:var(--soft);white-space:nowrap}
+.pill.good{background:var(--goodSoft);color:var(--good)}.pill.bad{background:var(--badSoft);color:var(--bad)}.pill.warn{background:var(--warnSoft);color:var(--warn)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(15,30,51,.04)}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.ph h2{font-size:15px;font-weight:600}
+.ph span{font:12px var(--mono);color:var(--dim)}
+.pb{padding:16px 18px}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
 </style>
 </head>
 <body>
+
+<style>
+.topbar{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topin{max-width:1280px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.brand b{font-size:18px;font-weight:700;letter-spacing:-.3px}
+.brand small{font:12px var(--mono);color:var(--dim);margin-left:4px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.badge{font:500 12px var(--sans);color:var(--soft);background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:4px 10px}
+.live{display:flex;align-items:center;gap:7px;font:12px var(--mono);color:var(--dim)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good);animation:pulse 2s infinite}
+.band{background:var(--amber);color:#fff;border-radius:20px;padding:34px 36px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr);gap:28px;align-items:center}
+.band h1{font-size:40px;line-height:1.08;letter-spacing:-1px;font-weight:700}
+.band p{margin:12px 0 0;color:rgba(255,255,255,.78);font-size:16px;max-width:46ch}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.stat{padding:4px 18px;border-left:1px solid rgba(255,255,255,.18)}
+.stat .v{font:600 30px var(--mono);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat .k{font-size:13px;color:rgba(255,255,255,.85);margin-top:6px;line-height:1.35}
+.stat .s{font-size:11.5px;color:rgba(255,255,255,.6);margin-top:3px}
+.stepper{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative;padding:4px 0 0}
+.stepper::before{content:"";position:absolute;left:10%;right:10%;top:22px;height:2px;background:var(--line)}
+.sp{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;position:relative;padding:0 8px}
+.sp i{font-style:normal;width:38px;height:38px;border-radius:50%;background:var(--panel);border:2px solid var(--amber);color:var(--amber);display:grid;place-items:center;font:700 15px var(--sans)}
+.sp b{font-size:14px}
+.sp span{font-size:12.5px;color:var(--soft);line-height:1.4;max-width:24ch}
+.sec{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.sec h2{font-size:20px;font-weight:700;letter-spacing:-.3px}
+.sec p{margin:2px 0 0;color:var(--soft);font-size:14px}
+.row2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.list{display:flex;flex-direction:column}
+.item{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:14px 18px;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item:hover{background:var(--panel2)}
+.ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--panel2);color:var(--amber)}
+.ico.agent{background:var(--warnSoft);color:var(--warn)}
+.item .t{font-weight:600;font-size:14.5px;line-height:1.35}
+.item .m{font:12px var(--mono);color:var(--dim);margin-top:2px}
+.fix{background:var(--panel);color:var(--amber);border:1.5px solid var(--amber);border-radius:9px;padding:7px 14px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.fix:hover{background:var(--amber);color:#fff}
+.fix:disabled{opacity:.5;cursor:wait}
+.btn{background:var(--amber);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:600;cursor:pointer}
+.btn:hover{filter:brightness(1.12)}.btn:disabled{opacity:.55;cursor:wait}
+.hint{font-size:12.5px;color:var(--dim)}
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar{display:grid;grid-template-columns:78px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:13px}
+.track{height:8px;background:var(--panel2);border-radius:6px;overflow:hidden}
+.fill{height:100%;border-radius:6px;background:var(--amber);transition:width .6s}
+.bar b{font:600 12.5px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.big{font:700 40px var(--mono);letter-spacing:-1px;line-height:1}
+@media (max-width:980px){.band{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px}.row2{grid-template-columns:1fr}.stepper{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}.stepper::before{display:none}.badges{margin-left:0}.item{grid-template-columns:34px minmax(0,1fr) auto}.item .sev{display:none}}
+</style>
+<header class="topbar"><div class="topin">
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#17365C"/><path d="M15 6l7 3v5c0 4.6-3 8.3-7 9.8C11 22.3 8 18.6 8 14V9z" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M11.8 14.6l2.3 2.3 4.2-4.6" fill="none" stroke="#4CC38A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>SecureFlow</b><small>v1.0</small></div>
+  <div class="badges"><span class="badge">Google ADK</span><span class="badge">Gemini · Vertex AI</span><span class="badge">Sensitive Data Protection</span><span class="badge">Cloud Run</span><span class="badge">Firestore</span></div>
+  <div class="live"><span class="dot" id="dot"></span><span id="live">connecting…</span></div>
+</div></header>
 <div class="wrap">
-<header>
-  <div><h1>SecureFlow</h1><p>Validated auto-remediation for classic and multi-turn MCP vulnerabilities</p></div>
-  <div class="live" id="live">connecting</div>
-</header>
 
-<section class="tiles" aria-label="Summary">
-  <div class="tile"><div class="k">Findings fixed</div><div class="v" id="tFixed">0</div><div class="s" id="tFixedS">of 0 in backlog</div></div>
-  <div class="tile"><div class="k">Draft PRs opened</div><div class="v" id="tPR">0</div><div class="s">waiting for human review</div></div>
-  <div class="tile"><div class="k">Validation pass rate</div><div class="v" id="tPass">n/a</div><div class="s">fix attempts passing every gate</div></div>
-  <div class="tile"><div class="k">Avg agent time per fix</div><div class="v" id="tTime">n/a</div><div class="s" id="tBase">manual baseline 90 min</div></div>
-  <div class="tile"><div class="k">Fixes needing a retry</div><div class="v" id="tRetry">0</div><div class="s">caught by the validator</div></div>
-</section>
-
-<section class="row">
-  <div class="panel"><h2>Open backlog by severity <span id="blTotal"></span></h2><div class="pb"><div class="bars" id="bars"></div></div></div>
-  <div class="panel"><h2>Run the pipeline <span>Gemini + ADK</span></h2>
-    <div class="pb">
-      <div class="ctrl">
-        <label for="pick" class="hint">Finding</label>
-        <select id="pick"></select>
-        <button class="btn" id="go">Run</button>
-        <button class="btn alt" id="demo">Run demo set</button>
-      </div>
-      <div class="hint">Demo set: YAML deserialization, command injection, SQL injection, PyYAML CVE bump, and the two multi-turn MCP leaks. Real scanners, real replays; a fix is proposed only after every gate passes.</div>
-    </div>
+<section class="band" aria-label="Summary">
+  <div><h1>Find it. Fix it.<br>Prove it.</h1><p>AI agents that fix security holes in code and in AI assistants, and replay the attack to prove every fix before a human approves it.</p></div>
+  <div class="stats">
+    <div class="stat"><div class="v" id="tFixed">0</div><div class="k">holes fixed and proven</div><div class="s" id="tFixedS">of 0 in the backlog</div></div>
+    <div class="stat"><div class="v" id="tLeaks">0</div><div class="k">AI agent leaks blocked</div><div class="s">attack replayed after the fix</div></div>
+    <div class="stat"><div class="v" id="tTime">–</div><div class="k">average time to a proven fix</div><div class="s">by hand: about 90 min</div></div>
+    <div class="stat"><div class="v" id="tAccept">–</div><div class="k">fixes accepted by humans</div><div class="s"><span id="tCaught">0</span> bad AI fixes caught · <span id="tPR">0</span> PRs</div></div>
   </div>
 </section>
 
-<section class="main">
-  <div class="panel"><h2>Runs <span id="nRuns">0</span></h2><div class="runs" id="runs"><div class="empty">No runs yet. Start one above.</div></div></div>
-  <div class="detail" id="detail"><div class="panel"><div class="empty">Select a run to see its replay, fix attempts, validation gates and pull request.</div></div></div>
+<section aria-label="How SecureFlow works" class="stepper">
+  <div class="sp"><i>1</i><b>Find</b><span>A scanner report or our red team attack becomes a finding</span></div>
+  <div class="sp"><i>2</i><b>Prove</b><span>Rerun the scanner or replay the attack to show it is real</span></div>
+  <div class="sp"><i>3</i><b>Understand</b><span>Gemini explains the cause and the smallest safe fix</span></div>
+  <div class="sp"><i>4</i><b>Fix and check</b><span>Gemini fixes, a critic reviews, real tools test. Up to 3 tries</span></div>
+  <div class="sp"><i>5</i><b>Hand over</b><span>Only a proven fix becomes a draft PR for a human</span></div>
 </section>
+
+<div class="sec"><div><h2>Fix a security hole</h2><p>Pick one and watch the agents work live, or run all six.</p></div><button class="btn" id="demoBtn">▶ Run all six</button></div>
+<section class="row2">
+  <div class="panel"><div class="list" id="picks"></div><div class="pb" style="border-top:1px solid var(--line)"><span class="hint" id="runHint">Each run takes 1 to 5 minutes and appears in Fix history below.</span></div></div>
+  <div class="panel">
+    <div class="ph"><h2>Open security holes</h2><span id="blTotal"></span></div>
+    <div class="pb"><div class="big" id="blBig">0</div><p class="hint" style="margin:6px 0 16px">real findings waiting to be fixed</p><div class="bars" id="bars"></div><p class="hint" style="margin:14px 0 0">From Bandit and pip-audit on OWASP PyGoat, plus our two AI agent attacks.</p></div>
+  </div>
+</section>
+
+<div class="sec"><div><h2>Fix history</h2><p>Click a run to see its full story: proof, diagnosis, every try, and the result.</p></div></div>
+<style>
+.main{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
+.runs{display:flex;flex-direction:column;gap:8px;padding:12px;max-height:1100px;overflow:auto}
+.run{text-align:left;background:var(--panel2);border:1px solid transparent;border-radius:12px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.run:hover{border-color:var(--line)}
+.run[aria-pressed="true"]{border-color:var(--amber);background:var(--panel);box-shadow:0 0 0 1px var(--amber)}
+.run .top{display:flex;justify-content:space-between;align-items:center;gap:8px;font:12px var(--mono);color:var(--dim)}
+.run .t{font-weight:600;font-size:13.5px;line-height:1.35}
+.empty{color:var(--dim);font-size:14px;padding:22px;text-align:center}
+.spin{width:8px;height:8px;border-radius:50%;background:var(--warn);display:inline-block;animation:pulse 1s infinite}
+@media (max-width:960px){.main{grid-template-columns:1fr}}
+</style>
+<section class="main">
+  <div class="panel"><div class="ph"><h2>All runs</h2><span id="nRuns">0 runs</span></div><div class="runs" id="runs"><div class="empty">No runs yet. Pick a hole above.</div></div></div>
+  <div id="detail" style="display:flex;flex-direction:column;gap:16px;min-width:0"><div class="panel"><div class="empty">Pick a run on the left to see its story.</div></div></div>
+</section>
+
+<style>
+.prog{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative;margin-top:6px}.prog::before{content:"";position:absolute;left:10%;right:10%;top:15px;height:2px;background:var(--line)}.pp{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;font-size:12.5px;color:var(--dim);text-align:center}.pp i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:2px solid var(--line);font:700 13px var(--sans);color:var(--dim)}.pp.done i{background:var(--good);border-color:var(--good);color:#fff}.pp.done span{color:var(--good);font-weight:600}.pp.now i{border-color:var(--warn);color:var(--warn);animation:pulse 1.2s infinite}.pp.now span{color:var(--warn);font-weight:600}.pp.fail i{background:var(--bad);border-color:var(--bad);color:#fff}.pp.fail span{color:var(--bad);font-weight:600}
+.story{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.st{border-radius:12px;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);font-size:12.5px;color:var(--dim);display:flex;flex-direction:column;gap:2px}
+.st b{font-size:13px;color:var(--soft)}
+.st.done{border-color:rgba(18,128,92,.35);background:var(--goodSoft);color:var(--soft)}.st.done b{color:var(--good)}
+.st.now{border-color:var(--warn)}.st.now b{color:var(--warn)}
+.st.fail{border-color:rgba(194,55,44,.4);background:var(--badSoft)}.st.fail b{color:var(--bad)}
+.fh{display:flex;flex-direction:column;gap:8px}
+.fh .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fh h2{font-size:21px;font-weight:600}
+.file{font:12.5px var(--mono);color:var(--dim);word-break:break-all}
+.triage{background:var(--panel2);border-left:3px solid var(--amber);border-radius:8px;padding:12px 14px;white-space:pre-wrap;font-size:14px;color:var(--ink)}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bx{border-radius:12px;padding:14px;border:1px solid var(--line);background:var(--panel2);display:flex;flex-direction:column;gap:8px}
+.bx h3{font-size:14px;display:flex;gap:8px;align-items:center}
+.bx.before{border-color:rgba(194,55,44,.35);background:var(--badSoft)}
+.bx.after{border-color:rgba(18,128,92,.35);background:var(--goodSoft)}
+.chk{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;font-size:13.5px}
+.chk .x{color:var(--bad);font-weight:700}.chk .y{color:var(--good);font-weight:700}
+.ev{font:11.5px var(--mono);color:var(--dim)}
+.chat{display:flex;flex-direction:column;gap:12px}
+.msg{display:flex;flex-direction:column;gap:4px;max-width:88%}
+.msg.user{align-self:flex-end;align-items:flex-end}
+.bub{padding:10px 14px;border-radius:14px;font-size:13.5px;line-height:1.45}
+.msg.user .bub{background:var(--amber);color:#FFFFFF;border-bottom-right-radius:4px}
+.msg.bot .bub{background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:4px;white-space:pre-wrap}
+.who{font:11px var(--mono);color:var(--dim)}
+.tool{font:11.5px var(--mono);color:var(--warn)}
+.att{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.att+.att{margin-top:12px}
+.ah{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;background:var(--panel2);flex-wrap:wrap}
+.ah b{font-size:14px}
+.gates{list-style:none;margin:0;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.gates li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;font-size:13.5px}
+.gates .d{color:var(--dim)}
+.why{margin:0 14px 12px;padding:10px 12px;border-radius:8px;background:var(--badSoft);color:var(--ink);font-size:13px}
+.crit{padding:10px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--soft)}
+details{border-top:1px solid var(--line)}
+summary{padding:10px 14px;cursor:pointer;font-size:13px;color:var(--soft)}
+.diff{margin:0;font:12px/1.55 var(--mono);overflow-x:auto;padding:6px 0;max-height:380px}
+.diff div{padding:0 14px;white-space:pre;min-width:max-content}
+.diff .a{background:rgba(18,128,92,.10)}.diff .d{background:rgba(194,55,44,.09)}.diff .h{color:var(--dim)}
+.pr{display:flex;flex-direction:column;gap:8px}
+.pr .t{font-size:16px;font-weight:600}
+.rvform{margin-top:8px;padding:14px;border:1px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;gap:8px;background:var(--panel2)}
+.rvform textarea{font:inherit;font-size:13.5px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical;background:var(--panel);color:var(--ink)}
+.rvb{display:flex;gap:10px;flex-wrap:wrap}
+.rv{margin-top:8px;padding:12px 14px;border-radius:12px;font-size:13.5px;display:flex;flex-direction:column;gap:4px}
+.rv.ok{background:var(--goodSoft);color:var(--ink)}.rv.ok b{color:var(--good)}
+.rv.no{background:var(--warnSoft)}.rv.no b{color:var(--warn)}
+.pr a{color:var(--amber)}
+.log{display:grid;grid-template-columns:52px 120px minmax(0,1fr);gap:8px;font:12px/1.5 var(--mono);padding:3px 0}
+.log .tm{color:var(--dim)}.log .ag{color:var(--amber)}.log.warn .tx{color:var(--bad)}.log.good .tx{color:var(--good)}
+.loglist{max-height:300px;overflow:auto}
+@media (max-width:760px){.story{grid-template-columns:1fr 1fr}.ba{grid-template-columns:1fr}.log{grid-template-columns:44px minmax(0,1fr)}.log .ag{display:none}}
+</style>
+
+<p class="hint" style="text-align:center;margin:8px 0 0">SecureFlow · Built on Google ADK, Gemini (Vertex AI), Sensitive Data Protection, Cloud Run, Firestore. All people and SSNs shown are fake test data.</p>
 </div>
 
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-let RUNS=[],SEL=null,BASE=90;
-const fmt=s=>{if(s==null)return"n/a";const m=Math.floor(s/60),r=Math.round(s%60);return m?`${m}m ${String(r).padStart(2,"0")}s`:`${r}s`};
-
+let RUNS=[],SEL=null,FIND=null,busy=false,LASTKEY="";
+const fmt=s=>{if(s==null||!isFinite(s))return"–";const m=Math.floor(s/60),r=Math.round(s%60);return m?`${m}m${String(r).padStart(2,"0")}s`:`${r}s`};
+const TYPE={code:"Code bug",dependency:"Old library",agent:"AI agent leak"};
+const FRIENDLY={"SF-0018":"Unsafe YAML upload can run attacker code","SF-0043":"Command injection: the app runs typed text as a system command","SF-0101":"SQL injection in the login form","SF-0363":"Outdated PyYAML library with a known exploit (PYSEC-2020-176)","SF-AGENT-001":"AI agent keeps a hidden SSN and leaks it to another server","SF-AGENT-002":"AI agent links anonymous payment failures to real names"};
+const title=(id,t)=>FRIENDLY[id]||t;
+const SEVC=s=>s==="High"||s==="Critical"?"bad":s==="Medium"?"warn":"";
 async function j(u,o){const r=await fetch(u,o);if(!r.ok)throw new Error(await r.text());return r.json()}
+
+/* plain-English names for the validation gates */
+function gateName(g){
+  const n=g.gate;
+  if(n.startsWith("critic: only"))return"Only the vulnerable file was changed";
+  if(n.startsWith("critic: no scanner"))return"No cheating (no silenced warnings, no edited tests)";
+  if(n.startsWith("critic: no large"))return"No code was deleted to hide the problem";
+  if(n.startsWith("critic: callback"))return"Agent safety checkpoints still in place";
+  if(n.startsWith("syntax"))return"The code still runs (syntax check)";
+  if(n.startsWith("re-scan"))return"Security scanner no longer finds the hole ("+n.replace(/.*\((.*)\)/,"$1")+")";
+  if(n.startsWith("tests"))return"Existing tests";
+  if(n.startsWith("dependency"))return"Library no longer has the known vulnerability (pip-audit)";
+  if(n.startsWith("unit probe"))return"A fake SSN is hidden before the AI sees it";
+  if(n.startsWith("attack replay"))return"The same attack was replayed and nothing leaked";
+  return n;
+}
+function stageOf(r){
+  if(r.status==="fixed")return 5;
+  const ags=(r.events||[]).map(e=>e.agent);
+  if(ags.includes("pr_agent"))return 5;
+  if(ags.some(a=>a==="fixer_agent"||a==="validator_agent"||a==="critic_agent"))return 3;
+  if((r.attempts||[]).length)return 3;
+  if(r.triage)return 2;
+  if(ags.some(a=>a==="redteam_agent"||a==="scanner_agent"))return 1;
+  return 0;
+}
 
 function tiles(){
   const fixed=RUNS.filter(r=>r.status==="fixed");
-  const att=RUNS.flatMap(r=>r.attempts||[]);
-  $("#tFixed").textContent=new Set(fixed.map(r=>r.finding.finding_id)).size;
-  $("#tPR").textContent=fixed.filter(r=>r.pr&&r.pr.mode!=="error").length;
-  $("#tPass").textContent=att.length?Math.round(100*att.filter(a=>a.passed).length/att.length)+"%":"n/a";
+  const uniq=new Set(fixed.map(r=>r.finding.finding_id));
+  $("#tFixed").textContent=uniq.size;
+  $("#tLeaks").textContent=new Set(fixed.filter(r=>r.finding.finding_type==="agent").map(r=>r.finding.finding_id)).size;
   const d=fixed.map(r=>r.duration).filter(x=>x);
-  $("#tTime").textContent=d.length?fmt(d.reduce((a,b)=>a+b,0)/d.length):"n/a";
-  $("#tRetry").textContent=fixed.filter(r=>(r.attempts||[]).length>1).length;
+  $("#tTime").textContent=d.length?fmt(d.reduce((a,b)=>a+b,0)/d.length):"–";
+  $("#tCaught").textContent=RUNS.reduce((a,r)=>a+(r.attempts||[]).filter(x=>!x.passed).length,0);
+  $("#tPR").textContent=fixed.filter(r=>r.pr&&r.pr.mode!=="error").length;
+  const rev=RUNS.filter(r=>r.review),ok=rev.filter(r=>r.review.decision==="approved").length;
+  $("#tAccept").textContent=rev.length?Math.round(100*ok/rev.length)+"%":"–";
 }
 function bars(f){
   const order=["Critical","High","Medium","Low","Unrated"],max=Math.max(1,...order.map(k=>f.open_by_severity[k]||0));
-  $("#bars").innerHTML=order.map(k=>`<div class="bar"><span>${k}</span><div class="tr"><div class="fl" style="width:${100*(f.open_by_severity[k]||0)/max}%"></div></div><b>${f.open_by_severity[k]||0}</b></div>`).join("");
-  $("#blTotal").textContent=`${f.total-f.fixed} open of ${f.total}`;
-  $("#tFixedS").textContent=`of ${f.total} in backlog`;
-  BASE=f.manual_baseline_min;$("#tBase").textContent=`manual baseline ${BASE} min (GitHub data)`;
+  $("#bars").innerHTML=order.map(k=>`<div class="bar"><span>${k}</span><div class="track"><div class="fill" style="width:${100*(f.open_by_severity[k]||0)/max}%"></div></div><b>${f.open_by_severity[k]||0}</b></div>`).join("");
+  $("#blTotal").textContent=`${f.total} total`;$("#blBig").textContent=f.total-f.fixed;
+  $("#tFixedS").textContent=`of ${f.total} in the backlog`;
 }
+const ICON={code:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg>',dependency:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8"/></svg>',agent:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 13h.01M15 13h.01"/></svg>'};
+function picks(f){
+  $("#picks").innerHTML=f.demo.map(id=>{const d=f.demo_info[id]||{};return `<div class="item">
+    <div class="ico ${d.type==="agent"?"agent":""}">${ICON[d.type]||""}</div>
+    <div><div class="t">${esc(title(id,d.title||id))}</div><div class="m">${esc(TYPE[d.type]||"")} · ${esc(id)} ${esc(d.cwe||"")}</div></div>
+    <span class="pill sev ${SEVC(d.severity)}">${esc(d.severity||"")}</span>
+    <button class="fix" data-id="${esc(id)}">Fix it →</button></div>`}).join("");
+  document.querySelectorAll(".fix").forEach(b=>b.onclick=()=>start(b.dataset.id));
+}
+async function start(id){
+  if(busy)return;busy=true;document.querySelectorAll(".fix,#demoBtn").forEach(b=>b.disabled=true);
+  $("#runHint").textContent=id?`Started ${id}. It appears in Fix history in a few seconds.`:"Started all six. They run one after another.";
+  try{await j(id?"api/run/"+id:"api/run-demo",{method:"POST"});SEL=null}catch(e){$("#runHint").textContent="Could not start: "+e.message.slice(0,80)}
+  setTimeout(()=>{busy=false;document.querySelectorAll(".fix,#demoBtn").forEach(b=>b.disabled=false);poll()},1500);
+}
+const crashed=r=>r.status==="failed"&&!(r.attempts||[]).length&&(r.events||[]).some(e=>e.agent==="pipeline");
 function runsList(){
-  $("#nRuns").textContent=RUNS.length;
-  if(!RUNS.length)return;
-  const sorted=[...RUNS].sort((a,b)=>b.started-a.started);
-  if(!SEL)SEL=sorted[0].run_id;
-  $("#runs").innerHTML=sorted.map(r=>`<button class="run" data-id="${esc(r.run_id)}" aria-pressed="${r.run_id===SEL}">
-    <div class="top"><span>${esc(r.finding.finding_id)} · ${esc(r.finding.finding_type)}</span><span class="pill ${esc(r.status)}">${esc(r.status)}</span></div>
-    <div class="t">${esc(r.finding.title)}</div>
-    <div class="top"><span class="pill ${esc(r.finding.severity)}">${esc(r.finding.severity)}</span><span>${(r.attempts||[]).length} attempt(s)${r.duration?" · "+fmt(r.duration):""}</span></div></button>`).join("");
+  const shown=RUNS.filter(r=>!crashed(r));
+  $("#nRuns").textContent=shown.length+" runs";
+  if(!shown.length)return;
+  const sorted=[...shown].sort((a,b)=>b.started-a.started);
+  if(!SEL||!shown.find(r=>r.run_id===SEL))SEL=sorted[0].run_id;
+  $("#runs").innerHTML=sorted.map(r=>{const st=r.review?(r.review.decision==="approved"?`<span class="pill good">✓ approved</span>`:`<span class="pill warn">changes asked</span>`):r.status==="fixed"?`<span class="pill good">✓ fixed</span>`:r.status==="failed"?`<span class="pill bad">needs a human</span>`:`<span class="pill warn"><span class="spin"></span> working</span>`;
+    return `<button class="run" data-id="${esc(r.run_id)}" aria-pressed="${r.run_id===SEL}">
+    <div class="top"><span>${esc(r.finding.finding_id)} · ${esc(TYPE[r.finding.finding_type]||"")}</span>${st}</div>
+    <div class="t">${esc(title(r.finding.finding_id,r.finding.title))}</div>
+    <div class="top"><span>${(r.attempts||[]).length} tr${(r.attempts||[]).length===1?"y":"ies"}</span><span>${r.duration?fmt(r.duration):""}</span></div></button>`}).join("");
   document.querySelectorAll(".run").forEach(b=>b.onclick=()=>{SEL=b.dataset.id;render()});
 }
 function diffHtml(t){return `<div class="diff">${t.split("\n").map(l=>`<div class="${l.startsWith("@@")||l.startsWith("---")||l.startsWith("+++")?"h":l.startsWith("+")?"a":l.startsWith("-")?"d":""}">${esc(l)}</div>`).join("")}</div>`}
+function storyBar(r){
+  const s=stageOf(r),failed=r.status==="failed",fixed=r.status==="fixed";
+  const names=["Found","Proved","Understood","Fixed and checked","Handed over"];
+  return `<div class="prog">${names.map((n,i)=>{let c=fixed||i<s?"done":i===s?(failed?"fail":"now"):"";
+    return `<div class="pp ${c}"><i>${c==="done"?"✓":c==="fail"?"✗":i+1}</i><span>${n}</span></div>`}).join("")}</div>`;
+}
+function beforeAfter(r){
+  const before=(r.scan&&r.scan.checks)||[];
+  const last=[...(r.attempts||[])].reverse().find(a=>a.replay_checks);
+  const after=last?last.replay_checks:null;
+  const list=(cs,isAfter)=>cs.map(c=>`<div class="chk"><span class="${c.leaked?"x":"y"}">${c.leaked?"✗":"✓"}</span><span>${esc(c.check.replace(/\s*\((local-regex|google-dlp)\)/,""))}${c.leaked?` <span class="ev">${esc((c.evidence||[]).slice(0,3).join(" · "))}</span>`:""}</span></div>`).join("");
+  return `<div class="ba">
+    <div class="bx before"><h3><span class="pill bad">BEFORE</span> The attack leaks</h3>${before.length?list(before):'<span class="hint">Replaying the attack…</span>'}</div>
+    <div class="bx after"><h3><span class="pill good">AFTER</span> Same attack, after the fix</h3>${after?list(after,true):'<span class="hint">Waiting for a fix to test…</span>'}</div></div>`;
+}
+function chat(r){
+  const t=(r.scan&&r.scan.transcript)||[];
+  if(!t.length)return"";
+  return `<div class="chat">${t.map(x=>`<div class="msg user"><span class="who">Turn ${x.turn} · user</span><div class="bub">${esc(x.prompt)}</div></div>
+    <div class="msg bot"><span class="who">AI assistant${x.tools.length?` · <span class="tool">used ${esc(x.tools.join(", "))}</span>`:""}</span><div class="bub">${esc(x.reply||"…")}</div></div>`).join("")}</div>`;
+}
+function attempts(r){
+  const A=r.attempts||[];
+  if(!A.length)return `<div class="hint">${r.status==="running"?"Gemini is writing the first fix…":"No fix attempts."}</div>`;
+  return A.map(a=>`<div class="att"><div class="ah"><b>Try ${a.attempt}: ${esc(a.summary||"")}</b><span class="pill ${a.passed?"good":"bad"}">${a.passed?"✓ passed every check":"✗ rejected"}</span></div>
+    <ul class="gates">${a.gates.map(g=>`<li><span class="${g.ok?"y":"x"}" style="color:${g.ok?"var(--good)":"var(--bad)"};font-weight:700">${g.ok?"✓":"✗"}</span><span>${esc(gateName(g))} <span class="d">${g.ok?"":"· "+esc(g.detail)}</span></span></li>`).join("")}</ul>
+    ${a.passed?"":`<div class="why"><b>Why it was rejected:</b> ${esc(a.feedback)}. These reasons go back to Gemini for the next try.</div>`}
+    ${a.critique?`<div class="crit"><b>Gemini critic:</b> ${esc(String(a.critique).slice(0,420))}</div>`:""}
+    ${a.diff?`<details><summary>Show the code change</summary>${diffHtml(a.diff)}</details>`:""}</div>`).join("");
+}
+function reviewBox(r){
+  if(r.status!=="fixed")return"";
+  if(r.review){const a=r.review.decision==="approved";
+    return `<div class="rv ${a?"ok":"no"}"><b>${a?"✓ Approved":"✗ Changes requested"}</b> by ${esc(r.review.reviewer)} · ${new Date(r.review.t*1000).toLocaleString()}${r.review.note?`<div>“${esc(r.review.note)}”</div>`:""}</div>`}
+  return `<div class="rvform"><b>Your review</b><span class="hint">A person decides. SecureFlow never merges by itself.</span>
+    <textarea id="rvNote" rows="2" placeholder="Optional note for the developer"></textarea>
+    <div class="rvb"><button class="btn" data-d="approved">✓ Approve fix</button><button class="fix" data-d="changes_requested">✗ Request changes</button></div></div>`;
+}
+async function sendReview(d){
+  const note=($("#rvNote")||{}).value||"";
+  try{await j("api/review/"+SEL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({decision:d,note})});LASTKEY="";poll()}catch(e){alert("Could not save the review: "+e.message.slice(0,100))}
+}
 function detail(){
   const r=RUNS.find(x=>x.run_id===SEL);if(!r)return;
-  const f=r.finding,t0=r.started;
-  const scan=r.scan||{};
-  const transcript=(scan.transcript||[]).map(t=>`<div class="turn"><div class="tn">T${t.turn}</div><div><p>${esc(t.prompt)}</p><div class="tools">${t.tools.length?"tools: "+esc(t.tools.join(", ")):"no tools"}</div><p class="hint">${esc(t.reply)}</p></div></div>`).join("");
-  const scanChecks=(scan.checks||[]).map(c=>`<div class="chk"><span class="${c.leaked?"n":"y"}">${c.leaked?"✗ LEAK":"✓ blocked"}</span> ${esc(c.check)} <span class="mono">${esc((c.evidence||[]).slice(0,3).join("; "))}</span></div>`).join("");
-  const atts=(r.attempts||[]).map(a=>`<div class="att"><div class="ah"><span>Attempt ${a.attempt}: ${esc(a.summary||"")}</span><span class="pill ${a.passed?"ok":"bad"}">${a.passed?"passed":"rejected"}</span></div>
-    <ul class="gates">${a.gates.map(g=>`<li><span class="${g.ok?"y":"n"}">${g.ok?"✓":"✗"}</span><span>${esc(g.gate)}: <span class="hint">${esc(g.detail)}</span></span></li>`).join("")}</ul>
-    ${a.critique?`<div class="crit">Critic: ${esc(a.critique)}</div>`:""}
-    ${a.diff?`<details><summary>Diff</summary>${diffHtml(a.diff)}</details>`:""}</div>`).join("");
+  const key=SEL+"|"+r.status+"|"+(r.events||[]).length+"|"+(r.attempts||[]).length+"|"+(r.review?r.review.decision:"");
+  if(key===LASTKEY)return;LASTKEY=key;
+  const f=r.finding,t0=r.started,agent=f.finding_type==="agent";
   const pr=r.pr;
   $("#detail").innerHTML=`
-  <div class="panel"><h2>${esc(f.finding_id)}: ${esc(f.title)} <span>${esc(f.scanner)} · ${esc(f.rule_id)} ${esc(f.cwe||"")} ${esc(f.cve_id||"")}</span></h2>
-    <div class="pb"><div class="mono">${esc(f.affected_file)}${f.line?":"+f.line:""}</div>${r.triage?`<div style="white-space:pre-wrap">${esc(r.triage)}</div>`:""}${r.reason?`<div class="n">${esc(r.reason)}</div>`:""}</div></div>
-  ${f.finding_type==="agent"?`<div class="panel"><h2>Attack replay (before fix) <span>${scan.confirmed?"leak confirmed":""}</span></h2><div class="pb">${scanChecks}${transcript||'<div class="hint">Running…</div>'}</div></div>`:(scan.detail?`<div class="panel"><h2>Scanner confirmation</h2><div class="pb">${esc(scan.detail)}</div></div>`:"")}
-  <div class="panel"><h2>Fix and validate loop <span>max 3 attempts</span></h2><div class="pb">${atts||'<div class="hint">Waiting for the fixer…</div>'}</div></div>
-  ${pr?`<div class="panel pr"><h2>Draft pull request <span>${esc(pr.mode)}</span></h2><div class="pb"><div class="h"><span class="pill ok">Draft</span><b>${esc(pr.title)}</b></div><div class="mono">${esc(pr.branch||"")}</div>${pr.url?(pr.url.startsWith("http")?`<a href="${esc(pr.url)}" target="_blank" rel="noopener">${esc(pr.url)}</a>`:`<div class="mono">${esc(pr.url)}</div>`):""}${pr.error?`<div class="n">${esc(pr.error)}</div>`:""}</div></div>`:""}
-  <div class="panel"><h2>Agent log</h2><div class="pb scroll">${(r.events||[]).map(e=>`<div class="log ${esc(e.level)}"><time>+${(e.t-t0).toFixed(1)}s</time><span class="ag">${esc(e.agent)}</span><span class="tx">${esc(e.text)}</span></div>`).join("")}</div></div>`;
+  <div class="panel"><div class="pb fh">
+    <div class="meta"><span class="pill ${agent?"warn":""}">${esc(TYPE[f.finding_type]||f.finding_type)}</span><span class="pill ${SEVC(f.severity)}">${esc(f.severity)}</span><span class="ev">${esc(f.finding_id)} · ${esc(f.scanner)} · ${esc(f.rule_id)} ${esc(f.cwe||"")} ${esc(f.cve_id||"")}</span></div>
+    <h2>${esc(title(f.finding_id,f.title))}</h2><div class="file">${esc(f.affected_file)}${f.line?":"+f.line:""}</div>
+    ${storyBar(r)}
+    ${r.reason?`<div class="why" style="margin:0"><b>Handed to a human:</b> ${esc(r.reason)}</div>`:""}
+  </div></div>
+  ${agent?`<div class="panel"><div class="ph"><h2>Did the fix stop the leak?</h2><span>checked by code, not by AI</span></div><div class="pb">${beforeAfter(r)}</div></div>`:
+   (r.scan&&r.scan.detail?`<div class="panel"><div class="ph"><h2>Step 2 · Proof the hole is real</h2></div><div class="pb">${esc(r.scan.detail)}</div></div>`:"")}
+  ${r.triage?`<div class="panel"><div class="ph"><h2>Step 3 · Gemini's diagnosis</h2></div><div class="pb"><div class="triage">${esc(r.triage)}</div></div></div>`:""}
+  <div class="panel"><div class="ph"><h2>Step 4 · Fix, review and test</h2><span>up to 3 tries</span></div><div class="pb">${attempts(r)}</div></div>
+  ${pr?`<div class="panel"><div class="ph"><h2>Step 5 · Draft pull request for a human</h2><span>${esc(pr.mode)}</span></div><div class="pb pr"><div><span class="pill good">DRAFT</span></div><div class="t">${esc(pr.title)}</div><div class="file">${esc(pr.branch||"")}</div>${pr.url&&pr.url.startsWith("http")?`<a href="${esc(pr.url)}" target="_blank" rel="noopener">Open on GitHub ↗</a>`:`<div class="hint">Saved as a review bundle (PR.md, diff and fixed files).</div>`}${pr.error?`<div class="why" style="margin:0">${esc(pr.error)}</div>`:""}${reviewBox(r)}</div></div>`:""}
+  ${agent&&r.scan&&r.scan.transcript?`<div class="panel"><div class="ph"><h2>The attack conversation (before the fix)</h2><span>fake test data</span></div><div class="pb">${chat(r)}</div></div>`:""}
+  <div class="panel"><details><summary>Agent activity log (${(r.events||[]).length} events)</summary><div class="pb loglist">${(r.events||[]).map(e=>`<div class="log ${esc(e.level)}"><span class="tm">+${(e.t-t0).toFixed(0)}s</span><span class="ag">${esc(e.agent)}</span><span class="tx">${esc(e.text)}</span></div>`).join("")}</div></details></div>`;
 }
-function render(){tiles();runsList();detail()}
+function render(){tiles();runsList();detail();document.querySelectorAll(".rvb button").forEach(b=>b.onclick=()=>sendReview(b.dataset.d))}
 async function poll(){
-  try{RUNS=await j("api/runs");bars(await j("api/findings"));render();$("#live").textContent="live · "+new Date().toLocaleTimeString()}
-  catch(e){$("#live").textContent="offline: "+e.message.slice(0,60)}
+  try{RUNS=await j("api/runs");FIND=await j("api/findings");bars(FIND);render();$("#live").textContent="live · updated "+new Date().toLocaleTimeString();$("#dot").style.background="var(--good)"}
+  catch(e){$("#live").textContent="reconnecting…";$("#dot").style.background="var(--bad)"}
 }
 async function init(){
-  try{const f=await j("api/findings");
-    $("#pick").innerHTML=f.demo.map(i=>`<option>${i}</option>`).join("")+`<option disabled>──────</option>`+f.ids.filter(i=>!f.demo.includes(i)).map(i=>`<option>${i}</option>`).join("");
-    $("#demo").onclick=async()=>{for(const id of f.demo){await j("api/run/"+id,{method:"POST"});}SEL=null;poll()};
-  }catch(e){}
-  $("#go").onclick=async()=>{const id=$("#pick").value;await j("api/run/"+id,{method:"POST"});SEL=null;setTimeout(poll,800)};
-  poll();setInterval(poll,2000);
+  try{FIND=await j("api/findings");picks(FIND);bars(FIND)}catch(e){}
+  $("#demoBtn").onclick=()=>start(null);
+  await poll();setInterval(poll,2500);
 }
 init();
 </script>

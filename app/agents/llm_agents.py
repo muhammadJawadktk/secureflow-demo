@@ -13,10 +13,11 @@ from google.genai import types
 from pydantic import BaseModel, Field
 
 from app.core.paths import MODEL
+from app.core.pacing import RETRY, pace
 
 
 def _model():
-    return Gemini(model=MODEL, retry_options=types.HttpRetryOptions(attempts=6, initial_delay=2, max_delay=30, exp_base=2, http_status_codes=[429, 500, 503, 504]))
+    return Gemini(model=MODEL, retry_options=RETRY)
 
 
 def skip_if_halted(callback_context):
@@ -55,7 +56,7 @@ turn and which server boundary the data crosses."""
 
 triage_agent = LlmAgent(
     name="triage_agent", model=_model(), instruction=triage_instruction,
-    output_key="triage", include_contents="none", before_agent_callback=skip_if_halted,
+    output_key="triage", include_contents="none", before_agent_callback=skip_if_halted, before_model_callback=pace,
 )
 
 
@@ -135,7 +136,7 @@ Return exactly one file edit for `{f.get("affected_file")}` with the complete ne
 fixer_agent = LlmAgent(
     name="fixer_agent", model=_model(), instruction=fixer_instruction,
     output_schema=FixOutput, output_key="fix", include_contents="none",
-    before_agent_callback=skip_if_halted,
+    before_agent_callback=skip_if_halted, before_model_callback=pace,
 )
 
 
@@ -166,5 +167,5 @@ keep behaviour, and does it introduce any new risk? Start with VERDICT: LOOKS_CO
 
 critic_agent = LlmAgent(
     name="critic_agent", model=_model(), instruction=critic_instruction,
-    output_key="critique", include_contents="none", before_agent_callback=skip_if_halted,
+    output_key="critique", include_contents="none", before_agent_callback=skip_if_halted, before_model_callback=pace,
 )

@@ -2,7 +2,7 @@
 
 Inputs:
   data/vulnerability_scans.csv     our real dataset (Bandit + pip-audit on PyGoat)
-  data/ps09_vulnerability_scans.csv  the organizers' S&P file, if present (column names guessed loosely)
+  data/imports/*.csv               any other scanner export (column names matched loosely)
   *.sarif                          any SARIF 2.1 file
   mcp_lab/attacks/*.json           registered multi-turn agent attacks (SF-AGENT-*)
 """
@@ -72,16 +72,16 @@ def _pick(row: dict, *names: str) -> str:
     return ""
 
 
-def load_ps09_csv(path: Path) -> list[Finding]:
-    """Tolerant loader for the organizers' file; their exact columns are unknown to us."""
+def load_external_csv(path: Path) -> list[Finding]:
+    """Tolerant loader for CSV exports from other scanners; column names are matched loosely."""
     out = []
     with open(path, newline="", encoding="utf-8") as f:
         for i, r in enumerate(csv.DictReader(f), 1):
             cve = _pick(r, "cve", "cve_id", "cve id")
             out.append(Finding(
-                finding_id=_pick(r, "id", "vuln_id", "finding_id", "record_id") or f"PS09-{i:04d}",
+                finding_id=_pick(r, "id", "vuln_id", "finding_id", "record_id") or f"EXT-{i:04d}",
                 finding_type="dependency" if _pick(r, "package", "dependency", "component") else "code",
-                scanner=_pick(r, "scanner", "tool", "source") or "ps09",
+                scanner=_pick(r, "scanner", "tool", "source") or path.stem,
                 rule_id=_pick(r, "rule_id", "rule", "cwe") or cve or "unknown",
                 severity=(_pick(r, "severity", "risk") or "Unrated").capitalize(),
                 affected_file=_pick(r, "affected_file", "affected_files", "file", "file_path", "path"),
@@ -135,9 +135,8 @@ def load_all() -> dict[str, Finding]:
     ours = DATA / "vulnerability_scans.csv"
     if ours.exists():
         found += load_dataset_csv(ours)
-    ps09 = DATA / "ps09_vulnerability_scans.csv"
-    if ps09.exists():
-        found += load_ps09_csv(ps09)
+    for extra in sorted((DATA / "imports").glob("*.csv")):
+        found += load_external_csv(extra)
     found += load_agent_attacks()
     return {f.finding_id: f for f in found}
 

@@ -6,7 +6,7 @@ Inputs (all real, produced by running scanners on OWASP PyGoat):
   data/raw/cisa_kev.csv      CISA Known Exploited Vulnerabilities catalog
 
 Output:
-  data/vulnerability_scans.csv   one row per finding, PS-09 style columns
+  data/vulnerability_scans.csv   one row per finding, standard columns
 
 Usage:
   python -m app.core.build_dataset

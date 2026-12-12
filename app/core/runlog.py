@@ -65,6 +65,7 @@ def update(run_id: str, **fields) -> None:
                 r.update(fields)
                 if fields.get("status") in ("fixed", "failed"):
                     r["ended"] = time.time()
+                if fields.get("status") in ("fixed", "failed") or "review" in fields:
                     _firestore(r)
         _save(runs)
 

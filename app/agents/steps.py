@@ -17,7 +17,7 @@ from app.core.findings import Finding, load_all
 from app.core.paths import MAX_FIX_ATTEMPTS, ROOT
 from app.core.pr import open_pr, pr_body
 
-ID_RE = re.compile(r"\b(SF-AGENT-\d{3}|SF-\d{4}|PS09-\d{4}|SARIF-[\w-]+)\b", re.I)
+ID_RE = re.compile(r"\b(SF-AGENT-\d{3}|SF-\d{4}|EXT-\d{4}|SARIF-[\w-]+)\b", re.I)
 
 
 def _say(author: str, text: str, delta: dict | None = None, escalate: bool = False) -> Event:

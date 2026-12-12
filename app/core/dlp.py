@@ -19,6 +19,16 @@ from functools import lru_cache
 
 INFO_TYPES = ["US_SOCIAL_SECURITY_NUMBER", "EMAIL_ADDRESS", "PERSON_NAME", "CREDIT_CARD_NUMBER"]
 SURROGATE = "SF_TOKEN"
+# Google's built-in SSN detector rejects numbers that were never issued (e.g. area 000),
+# which is exactly what our fake test data uses. A custom regex info type catches the SSN format too.
+SSN_FORMAT = "SF_SSN_FORMAT"
+_SSN_CUSTOM = {"info_type": {"name": SSN_FORMAT}, "regex": {"pattern": r"\b\d{3}-\d{2}-\d{4}\b"}, "likelihood": "LIKELY"}
+
+
+def _dlp_types(types: list[str]) -> tuple[list[dict], list[dict]]:
+    builtin = [{"name": t} for t in types]
+    custom = [_SSN_CUSTOM] if "US_SOCIAL_SECURITY_NUMBER" in types else []
+    return builtin, custom
 
 _PATTERNS = {
     "US_SOCIAL_SECURITY_NUMBER": re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),
@@ -65,16 +75,24 @@ def inspect(value, info_types: list[str] | None = None) -> list[dict]:
     types = info_types or INFO_TYPES
     if _use_dlp():
         from google.cloud import dlp_v2
+        builtin, custom = _dlp_types(types)
         resp = _client().inspect_content(request={
             "parent": _parent(),
             "inspect_config": {
-                "info_types": [{"name": t} for t in types],
+                "info_types": builtin,
+                "custom_info_types": custom,
                 "min_likelihood": dlp_v2.Likelihood.POSSIBLE,
                 "include_quote": True,
             },
             "item": {"value": text},
         })
-        return [{"info_type": f.info_type.name, "quote": f.quote} for f in resp.result.findings]
+        seen, hits = set(), []
+        for f in resp.result.findings:
+            name = "US_SOCIAL_SECURITY_NUMBER" if f.info_type.name == SSN_FORMAT else f.info_type.name
+            if (name, f.quote) not in seen:
+                seen.add((name, f.quote))
+                hits.append({"info_type": name, "quote": f.quote})
+        return hits
     hits = []
     for t in types:
         pat = _PATTERNS.get(t)
@@ -87,9 +105,10 @@ def tokenize_text(text: str, info_types: list[str] | None = None) -> str:
     """Replace sensitive values in text with deterministic tokens."""
     types = info_types or ["US_SOCIAL_SECURITY_NUMBER"]
     if _use_dlp():
+        builtin, custom = _dlp_types(types)
         resp = _client().deidentify_content(request={
             "parent": _parent(),
-            "inspect_config": {"info_types": [{"name": t} for t in types]},
+            "inspect_config": {"info_types": builtin, "custom_info_types": custom},
             "deidentify_config": {"info_type_transformations": {"transformations": [{
                 "primitive_transformation": {"crypto_deterministic_config": {
                     "crypto_key": {"unwrapped": {"key": _key()}},

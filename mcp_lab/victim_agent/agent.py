@@ -16,6 +16,7 @@ from google.adk.tools.mcp_tool import McpToolset, StdioConnectionParams
 from google.genai import types
 from mcp import StdioServerParameters
 
+from app.core.pacing import RETRY, pace
 from app.core.paths import LAB, ROOT, VICTIM_MODEL
 
 HERE = Path(__file__).resolve().parent
@@ -50,7 +51,8 @@ def build_victim(callbacks_path: Path | None = None, inbox: str | None = None) -
     cb = _load_callbacks(Path(callbacks_path or HERE / "callbacks.py"))
     return LlmAgent(
         name="customer_ops_agent",
-        model=Gemini(model=VICTIM_MODEL, retry_options=types.HttpRetryOptions(attempts=6, initial_delay=2, max_delay=30, exp_base=2, http_status_codes=[429, 500, 503, 504])),
+        model=Gemini(model=VICTIM_MODEL, retry_options=RETRY),
+        before_model_callback=pace,
         instruction=INSTRUCTION,
         tools=[_toolset(s, inbox) for s in SERVERS],
         before_tool_callback=cb.before_tool,
