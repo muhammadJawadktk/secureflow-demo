@@ -8,6 +8,7 @@ from flask import (
     flash,
 )
 import hashlib
+import secrets
 import json
 from datetime import datetime, timedelta
 import base64
@@ -99,8 +100,8 @@ def reset_password():
     # Vulnerable: Password reset token generation
     for username, user_data in users.items():
         if user_data["email"] == email:
-            # Vulnerable: Predictable token generation
-            token = hashlib.md5(f"{email}:{datetime.now()}".encode()).hexdigest()
+            # Secure token generation
+            token = secrets.token_hex(16)
             password_reset_tokens[token] = username
 
             # In a real application, this would send an email
@@ -144,4 +145,4 @@ def health_check():
     return "OK", 200
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)  # Vulnerable: Debug mode enabled in production 
+    app.run(host='0.0.0.0', port=5000, debug=True)  # Vulnerable: Debug mode enabled in production
