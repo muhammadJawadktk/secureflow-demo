@@ -20,14 +20,14 @@ def lab1():
         os_type = request.form.get("os", "")
 
         if os_type == "win":
-            command = f"nslookup {domain}"
+            command = ["nslookup", domain]
         else:
-            command = f"dig {domain}"
+            command = ["dig", domain]
 
         try:
-            # Intentionally vulnerable command execution
+            # Safe command execution without shell interpretation
             process = subprocess.Popen(
-                command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+                command, shell=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE
             )
             stdout, stderr = process.communicate()
             output = stdout.decode("utf-8") + stderr.decode("utf-8")
