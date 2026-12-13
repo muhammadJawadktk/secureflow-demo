@@ -6,23 +6,23 @@ import base64
 app = Flask(__name__)
 app.secret_key = "crypto_failure_lab_secret_key"
 
-# Lab 1 user data with MD5 hashes
+# Lab 1 user data with secure pbkdf2_hmac hashes
 LAB1_USERS = {
-    "user1": "e99a18c428cb38d5f260853678922e03",  # abc123
-    "admin": "21232f297a57a5a743894a0e4a801fc3",  # admin
-    "user2": "d8578edf8458ce06fbc5bb76a58c5ca4",  # qwerty
+    "user1": hashlib.pbkdf2_hmac('sha256', b'abc123', b'salt1', 100000).hex(),
+    "admin": hashlib.pbkdf2_hmac('sha256', b'admin', b'salt1', 100000).hex(),
+    "user2": hashlib.pbkdf2_hmac('sha256', b'qwerty', b'salt1', 100000).hex(),
 }
 
-# Lab 2 user data with SHA1 hashes
+# Lab 2 user data with secure pbkdf2_hmac hashes
 LAB2_USERS = {
-    "user1": "40bd001563085fc35165329ea1ff5c5ecbdbbeef",  # 123
-    "admin": "d033e22ae348aeb5660fc2140aec35850c4da997",  # admin
-    "user2": "b1b3773a05c0ed0176787a4f1574ff0075f7521e",  # qwerty
+    "user1": hashlib.pbkdf2_hmac('sha256', b'123', b'salt2', 100000).hex(),
+    "admin": hashlib.pbkdf2_hmac('sha256', b'admin', b'salt2', 100000).hex(),
+    "user2": hashlib.pbkdf2_hmac('sha256', b'qwerty', b'salt2', 100000).hex(),
 }
 
 
 def custom_hash(password):
-    return hashlib.sha1(password.encode()).hexdigest()
+    return hashlib.pbkdf2_hmac('sha256', password.encode(), b'salt2', 100000).hex()
 
 
 @app.route("/")
@@ -35,7 +35,7 @@ def lab1():
     if request.method == "POST":
         username = request.form.get("username")
         password = request.form.get("password")
-        password_hash = hashlib.md5(password.encode()).hexdigest()
+        password_hash = hashlib.pbkdf2_hmac('sha256', password.encode(), b'salt1', 100000).hex()
         if username in LAB1_USERS and LAB1_USERS[username] == password_hash:
             return render_template("lab1.html", user=username, success=True)
         else:
